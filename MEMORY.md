@@ -1,7 +1,7 @@
 # Doc Extractor — Architecture Notes
 
 ## Project Overview
-Single-page web app for extracting text and structured data from financial documents (PDF or image) using Claude vision API.
+Single-page web app for extracting text and structured data from financial documents (PDF or image). Runs entirely client-side with no external API dependencies.
 
 ## Key Architecture Decisions
 
@@ -34,14 +34,29 @@ Single-page web app for extracting text and structured data from financial docum
 1. User draws box → `drawingBoxRef.current` set
 2. Trigger fires → `performExtraction()` called
 3. Crops `pdfCanvasRef` region to offscreen canvas → base64 PNG
-4. POST to `/api/extract` with `imageBase64`
-5. Claude returns `{type, content}` or `{type, headers, rows}`
+4. If PDF: `extractFromPDF(page, viewport, bbox)` — uses pdfjs text layer (lossless)
+5. If image: `extractFromImage(base64, bbox)` — uses Tesseract.js OCR in browser
 6. Returns typed `TextExtraction | TableExtraction` with UUID + timestamp
 7. Flash green on overlay → clear box → call `onExtractionAdded`
+
+### Extraction Service (`src/services/extractor.ts`)
+- **PDFs**: `extractFromPDF` gets text items via `page.getTextContent()`, filters by bbox coordinates,
+  groups items into rows by Y proximity, detects tables when majority of rows have 2+ columns
+- **Images**: `extractFromImage` runs Tesseract.js `createWorker('eng')` on the cropped base64 image,
+  then applies the same table heuristic on the OCR'd text lines
+- **Table heuristic**: lines with 2+ segments split by `\s{2,}` → TableExtraction, otherwise TextExtraction
+- No server route, no API key, zero cost
+
+### Coordinate System
+- pdfjs viewport created at scale `1.5 * dpr` → physical canvas pixels
+- `viewport.convertToViewportPoint(tx, ty)` returns device pixels
+- Divide by `dpr` to get CSS pixels for bbox comparison
+- Bounding boxes stored in CSS pixels
 
 ### State Management
 - All state in `page.tsx` — no external store
 - `DocumentState` holds file, pageCount, currentPage, extractions[]
+- `pdfPageRef` and `viewportRef` stored in `DocumentViewer` to pass to extractor
 - Extractions shown newest-first in `ExtractionPanel` (`.reverse()`)
 
 ### Export Architecture
@@ -51,8 +66,8 @@ Single-page web app for extracting text and structured data from financial docum
 
 ## Environment
 - Node 24, Next.js 16.1.6
-- ANTHROPIC_API_KEY in `.env.local`
-- Model: claude-sonnet-4-20250514
+- No environment variables required
+- `.env.local` exists but is empty
 
 ## Build Commands
 ```bash
