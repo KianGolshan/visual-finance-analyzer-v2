@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app@latest . --typescript --tailwind --app --no-git --yes 2>&1 | tail -10)",
+      "Read(//private/tmp/**)",
+      "Bash(npx create-next-app@latest visual-finance-temp --typescript --tailwind --app --no-git --yes)",
+      "Bash(# Move everything except .git from temp to actual project directory\ncp -r /tmp/visual-finance-temp/. /Users/kiangolshan/Dev/visual-finance-analyzer-v2/ 2>&1\n# Remove the git directory that create-next-app created\nrm -rf /Users/kiangolshan/Dev/visual-finance-analyzer-v2/.git\nls /Users/kiangolshan/Dev/visual-finance-analyzer-v2/)",
+      "Bash(npm install fabric pdfjs-dist @anthropic-ai/sdk docx xlsx jspdf 2>&1 | tail -10)",
+      "Bash(npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event 2>&1 | tail -10)",
+      "Bash(npm run build 2>&1)",
+      "Bash(mkdir -p /Users/kiangolshan/Dev/visual-finance-analyzer-v2/src/lib && cat > /Users/kiangolshan/Dev/visual-finance-analyzer-v2/src/lib/canvas-mock.ts << 'EOF'\n// Canvas mock for server-side rendering compatibility\nexport default {};\nEOF\necho \"Created canvas mock\")",
+      "Bash(node /Users/kiangolshan/Dev/visual-finance-analyzer-v2/node_modules/next/dist/bin/next build 2>&1)",
+      "Bash(npm run test:run 2>&1)",
+      "Bash(git init && git add src/ public/ next.config.ts tsconfig.json package.json package-lock.json postcss.config.mjs vitest.config.ts .gitignore .env.example README.md MEMORY.md && git status)",
+      "Bash(git commit -m \"$\\(cat <<'EOF'\nfeat: initial build - Doc Extractor with Claude vision extraction\n\nSingle-page Next.js 16 app for extracting text and tables from financial\ndocuments. Upload PDF or image, draw bounding boxes to extract regions via\nClaude vision API, export results to PDF/DOCX/XLSX.\n\nCo-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(gh repo create visual-finance-analyzer-v2 --public --source=. --remote=origin --push 2>&1)",
+      "Bash(which gh || brew install gh 2>&1 | tail -5)",
+      "Bash(which gh && gh --version 2>&1 | head -2)",
+      "Bash(git config user.name && git config user.email 2>&1)",
+      "Bash(brew install gh 2>&1 | tail -5)",
+      "Bash(curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg 2>/dev/null | head -1 ; which curl)",
+      "Bash(npm install tesseract.js 2>&1 | tail -5)",
+      "Bash(npm install 2>&1 | tail -5)",
+      "Bash(ls node_modules/next/server/require-hook* 2>&1 && node_modules/.bin/next --version 2>&1)",
+      "Bash(rm -rf node_modules/.next && npm install next@16.1.6 --save-exact 2>&1 | tail -8)",
+      "Bash(ls node_modules/next/dist/server/require-hook* 2>&1 | head -3 && ls node_modules/next/package.json | xargs node -e \"const p=require\\(process.argv[1]\\); console.log\\(p.version\\)\" 2>&1)",
+      "Bash(ls node_modules/next/dist/bin/ 2>&1 && cat node_modules/next/package.json | node -e \"const d=require\\('fs'\\).readFileSync\\('/dev/stdin','utf8'\\); const p=JSON.parse\\(d\\); console.log\\(JSON.stringify\\(p.bin,null,2\\)\\)\" 2>&1)",
+      "Bash(cd node_modules/.bin && rm next && ln -s ../next/dist/bin/next next && echo \"Fixed\")"
+    ]
+  }
+}

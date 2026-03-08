@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { BoundingBox, Extraction, DocumentState } from '@/types';
-import { extractRegion } from '@/services/claude';
+import { extractFromPDF, extractFromImage } from '@/services/extractor';
 
 interface DocumentViewerProps {
   docState: DocumentState;
@@ -33,6 +33,8 @@ export default function DocumentViewer({
   const [isExtracting, setIsExtracting] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const pdfDocRef = useRef<unknown>(null);
+  const pdfPageRef = useRef<unknown>(null);
+  const viewportRef = useRef<unknown>(null);
   const drawingBoxRef = useRef<DrawingBox | null>(null);
 
   const isImage = docState.file.type.startsWith('image/');
@@ -45,9 +47,12 @@ export default function DocumentViewer({
     const page = await pdfDoc.getPage(pageNum) as {
       getViewport: (opts: { scale: number }) => { width: number; height: number };
       render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> };
+      getTextContent: () => Promise<unknown>;
     };
     const dpr = window.devicePixelRatio || 1;
     const viewport = page.getViewport({ scale: 1.5 * dpr });
+    pdfPageRef.current = page;
+    viewportRef.current = viewport;
 
     const canvas = pdfCanvasRef.current;
     canvas.width = viewport.width;
@@ -231,7 +236,16 @@ export default function DocumentViewer({
         pageIndex: docState.currentPage - 1,
       };
 
-      const extraction = await extractRegion(base64, bbox, docState.currentPage - 1);
+      let extraction;
+      if (!isImage && pdfPageRef.current && viewportRef.current) {
+        extraction = await extractFromPDF(
+          pdfPageRef.current as Parameters<typeof extractFromPDF>[0],
+          viewportRef.current as Parameters<typeof extractFromPDF>[1],
+          bbox,
+        );
+      } else {
+        extraction = await extractFromImage(base64, bbox);
+      }
 
       // Flash green
       const canvas = overlayCanvasRef.current!;
@@ -252,7 +266,7 @@ export default function DocumentViewer({
       onExtractionAdded(extraction);
     } catch (err) {
       console.error('Extraction failed:', err);
-      alert('Extraction failed. Check your API key and try again.');
+      alert('Extraction failed. Please try again.');
     } finally {
       setIsExtracting(false);
     }
@@ -381,7 +395,7 @@ export default function DocumentViewer({
           {isExtracting && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/20">
               <div className="bg-[#1a1a1a] px-4 py-2 text-[#3b82f6] text-sm font-mono animate-pulse">
-                Extracting with Claude...
+                Extracting...
               </div>
             </div>
           )}
